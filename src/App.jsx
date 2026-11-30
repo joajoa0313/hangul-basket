@@ -1,5 +1,6 @@
 // 4단계: 바구니가 5개로 차면 새 자음 바구니로 바뀌고, 50개를 다 담으면 끝
 // 5단계: 틀리면 띵 소리와 흔들기, 2번 틀리면 정답만 반짝(나머지 흐리게), 5초 가만히 있으면 손 힌트
+// 6단계: 누르기 말고 끌어서 바구니에 놓기도 됨
 // 색 모드: 같게(모양으로만 구별) / 다르게(자음마다 다른 색)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LEVELS, COLORS } from './levels.js'
@@ -13,6 +14,7 @@ const FLY_MS = 550 // 날아가는 시간(밀리초)
 const SWAP_MS = 700 // 바구니가 찬 뒤 새 바구니로 바뀌기까지 기다리는 시간
 const IDLE_MS = 5000 // 이만큼 가만히 있으면 손 힌트
 const WRONG_LIMIT = 2 // 이만큼 틀리면 정답 반짝
+const DRAG_START = 12 // 손가락이 이만큼(픽셀) 움직이면 '끌기'로 봄 (그보다 적으면 '누르기')
 
 // 바구니 순서 만들기: 자음마다 2번씩 (5종류 x 2 = 10개 바구니)
 function makeQueue(letters) {
@@ -93,6 +95,7 @@ export default function App() {
   const [shakeId, setShakeId] = useState(null) // 흔들리는 조각
   const [idle, setIdle] = useState(false) // 5초 동안 가만히 있었는지
   const [lastAction, setLastAction] = useState(() => Date.now())
+  const [drag, setDrag] = useState(null) // 끌고 있는 조각: { id, startX, startY, dx, dy, moved }
   const { tiles, slots } = game
 
   const floorRef = useRef(null)
@@ -167,25 +170,43 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [lastAction])
 
-  function handleTap(tile) {
+  // 틀렸을 때: 띵 소리, 흔들기, 틀린 횟수 더하기
+  function wrongAnswer(tile) {
+    playDing()
+    setShakeId(null)
+    requestAnimationFrame(() => setShakeId(tile.id))
+    setWrong((n) => n + 1)
+  }
+
+  // 이 바구니에 아직 자리가 있는지 (날아가는 중인 것까지 셈)
+  function hasRoom(slot) {
+    const coming = Object.values(flying).filter((f) => f.slotKey === slot.key).length
+    return slot.items.length + coming < BASKET_SIZE
+  }
+
+  // 조각을 바구니로 보내기. dropSlot 이 있으면 학생이 끌어다 놓은 바구니, 없으면(누르기) 맞는 바구니를 찾아 줌
+  function putTile(tile, dropSlot = null) {
     setLastAction(Date.now())
     if (flying[tile.id]) return
-    // 위에 다른 조각이 반 넘게 덮고 있으면 누를 수 없음
+    // 위에 다른 조각이 반 넘게 덮고 있으면 움직일 수 없음
     if (isCovered(tile, placed.filter((t) => !flying[t.id]), tileSize)) return
-    // 이 자음을 담을 수 있는 바구니 찾기 (날아가는 중인 것까지 세어서 5개 넘지 않게)
-    const slotIndex = slots.findIndex((s) => {
-      if (s.letter !== tile.letter) return false
-      const coming = Object.values(flying).filter((f) => f.slotKey === s.key).length
-      return s.items.length + coming < BASKET_SIZE
-    })
-    // 지금 바구니에 없는 자음: 띵 소리와 함께 살짝 흔들고 제자리
-    if (slotIndex === -1) {
-      if (wantedLetters.includes(tile.letter)) return // 맞는 자음인데 바구니가 막 차는 중이면 그냥 넘어감
-      playDing()
-      setShakeId(null)
-      requestAnimationFrame(() => setShakeId(tile.id))
-      setWrong((n) => n + 1)
-      return
+
+    let slotIndex
+    if (dropSlot === null) {
+      slotIndex = slots.findIndex((s) => s.letter === tile.letter && hasRoom(s))
+      if (slotIndex === -1) {
+        if (wantedLetters.includes(tile.letter)) return // 맞는 자음인데 바구니가 막 차는 중이면 그냥 넘어감
+        wrongAnswer(tile)
+        return
+      }
+    } else {
+      const s = slots[dropSlot]
+      if (s.letter !== tile.letter) {
+        wrongAnswer(tile) // 다른 바구니에 놓았으면 띵 소리와 함께 제자리로
+        return
+      }
+      if (!hasRoom(s)) return
+      slotIndex = dropSlot
     }
     setWrong(0)
     const slotKey = slots[slotIndex].key
@@ -215,6 +236,46 @@ export default function App() {
     }, FLY_MS)
   }
 
+  // ---- 끌어 놓기 ----
+  function onDown(e, tile) {
+    setLastAction(Date.now())
+    if (flying[tile.id] || drag) return
+    // 가려진 조각은 끌 수 없음
+    if (isCovered(tile, placed.filter((t) => !flying[t.id]), tileSize)) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setDrag({ id: tile.id, startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, moved: false })
+  }
+
+  function onMove(e) {
+    if (!drag) return
+    const dx = e.clientX - drag.startX
+    const dy = e.clientY - drag.startY
+    const moved = drag.moved || Math.hypot(dx, dy) > DRAG_START
+    setDrag({ ...drag, dx, dy, moved })
+  }
+
+  function onUp(e, tile) {
+    if (!drag || drag.id !== tile.id) return
+    const wasMoved = drag.moved
+    setDrag(null)
+    if (!wasMoved) {
+      putTile(tile) // 거의 안 움직였으면 "누르기"
+      return
+    }
+    // 손을 뗀 곳이 어느 바구니 위인지 찾기 (바구니 둘레를 조금 넓게 봐 줌)
+    const dropSlot = basketRefs.findIndex((ref, i) => {
+      if (!ref.current || !slots[i].letter) return false
+      const r = ref.current.getBoundingClientRect()
+      const m = r.width * 0.15
+      return (
+        e.clientX >= r.left - m && e.clientX <= r.right + m &&
+        e.clientY >= r.top - r.height * 0.5 && e.clientY <= r.bottom + m
+      )
+    })
+    if (dropSlot === -1) return // 바구니 밖에 놓으면 그냥 제자리로 (틀린 것 아님)
+    putTile(tile, dropSlot)
+  }
+
   function restart() {
     setFlying({})
     setWrong(0)
@@ -239,6 +300,7 @@ export default function App() {
           placed.map((t) => {
             const color = colorOf(t.letter)
             const fly = flying[t.id]
+            const dragging = drag && drag.id === t.id && drag.moved
             return (
               <div
                 key={t.id}
@@ -246,20 +308,24 @@ export default function App() {
                   'tile' +
                   (fly ? ' flying' : '') +
                   (shakeId === t.id ? ' shake' : '') +
+                  (dragging ? ' dragging' : '') +
                   (showGlow && hintTile.id === t.id ? ' glow' : '')
                 }
                 onAnimationEnd={() => shakeId === t.id && setShakeId(null)}
-                onPointerDown={() => handleTap(t)}
+                onPointerDown={(e) => onDown(e, t)}
+                onPointerMove={onMove}
+                onPointerUp={(e) => onUp(e, t)}
+                onPointerCancel={() => setDrag(null)}
                 style={{
                   width: tileSize,
                   height: tileSize,
                   fontSize: tileSize * 0.62,
-                  left: fly ? fly.left : t.left,
-                  top: fly ? fly.top : t.top,
-                  zIndex: fly ? 999 : t.layer,
+                  left: fly ? fly.left : t.left + (dragging ? drag.dx : 0),
+                  top: fly ? fly.top : t.top + (dragging ? drag.dy : 0),
+                  zIndex: fly || dragging ? 999 : t.layer,
                   transform: fly ? 'rotate(0deg) scale(0.5)' : `rotate(${t.rotate}deg)`,
                   '--rot': `${t.rotate}deg`,
-                  transitionDuration: `${FLY_MS}ms`,
+                  transitionDuration: dragging ? '0ms' : `${FLY_MS}ms`,
                   ...(color && { color: color.text, background: color.bg, borderColor: color.text }),
                 }}
               >

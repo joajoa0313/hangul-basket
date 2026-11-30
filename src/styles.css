@@ -206,3 +206,9 @@ html, body, #root {
   0%, 100% { transform: translate(0, 0); }
   50% { transform: translate(-12%, -12%); }
 }
+
+/* 끌고 있는 조각: 살짝 떠 있는 느낌 */
+.tile.dragging {
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
+  cursor: grabbing;
+}
