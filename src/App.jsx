@@ -1,13 +1,18 @@
 // 4단계: 바구니가 5개로 차면 새 자음 바구니로 바뀌고, 50개를 다 담으면 끝
+// 5단계: 틀리면 띵 소리와 흔들기, 2번 틀리면 정답만 반짝(나머지 흐리게), 5초 가만히 있으면 손 힌트
 // 색 모드: 같게(모양으로만 구별) / 다르게(자음마다 다른 색)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LEVELS, COLORS } from './levels.js'
 import { makeTiles } from './scatter.js'
 import { isCovered, isClear } from './cover.js'
+import { playDing } from './sound.js'
+import Hand from './Hand.jsx'
 
 const BASKET_SIZE = 5 // 바구니 하나에 담는 개수
 const FLY_MS = 550 // 날아가는 시간(밀리초)
 const SWAP_MS = 700 // 바구니가 찬 뒤 새 바구니로 바뀌기까지 기다리는 시간
+const IDLE_MS = 5000 // 이만큼 가만히 있으면 손 힌트
+const WRONG_LIMIT = 2 // 이만큼 틀리면 정답 반짝
 
 // 바구니 순서 만들기: 자음마다 2번씩 (5종류 x 2 = 10개 바구니)
 function makeQueue(letters) {
@@ -84,6 +89,10 @@ export default function App() {
   const [game, setGame] = useState(() => newGame(level))
   const [flying, setFlying] = useState({}) // 날아가는 중인 조각: id -> { 목표 위치, 바구니 번호 }
   const [colorMode, setColorMode] = useState(false)
+  const [wrong, setWrong] = useState(0) // 연속으로 틀린 횟수
+  const [shakeId, setShakeId] = useState(null) // 흔들리는 조각
+  const [idle, setIdle] = useState(false) // 5초 동안 가만히 있었는지
+  const [lastAction, setLastAction] = useState(() => Date.now())
   const { tiles, slots } = game
 
   const floorRef = useRef(null)
@@ -141,7 +150,25 @@ export default function App() {
     }))
   })
 
+  // 힌트로 가리킬 조각: 지금 담을 수 있고 가려지지 않은 조각 중 맨 위
+  const free = placed.filter((t) => !flying[t.id])
+  const wantedLetters = slots.filter((s) => s.letter && s.items.length < BASKET_SIZE).map((s) => s.letter)
+  const hintTile =
+    free
+      .filter((t) => wantedLetters.includes(t.letter) && !isCovered(t, free, tileSize))
+      .sort((a, b) => b.layer - a.layer)[0] || null
+  const showGlow = wrong >= WRONG_LIMIT && hintTile
+  const showHand = idle && hintTile && !showGlow
+
+  // 5초 동안 아무것도 안 누르면 손 힌트
+  useEffect(() => {
+    setIdle(false)
+    const timer = setTimeout(() => setIdle(true), IDLE_MS)
+    return () => clearTimeout(timer)
+  }, [lastAction])
+
   function handleTap(tile) {
+    setLastAction(Date.now())
     if (flying[tile.id]) return
     // 위에 다른 조각이 반 넘게 덮고 있으면 누를 수 없음
     if (isCovered(tile, placed.filter((t) => !flying[t.id]), tileSize)) return
@@ -151,8 +178,16 @@ export default function App() {
       const coming = Object.values(flying).filter((f) => f.slotKey === s.key).length
       return s.items.length + coming < BASKET_SIZE
     })
-    // 지금 바구니에 없는 자음이면 아직은 아무 일도 없음 (5단계에서 띵 소리와 흔들기)
-    if (slotIndex === -1) return
+    // 지금 바구니에 없는 자음: 띵 소리와 함께 살짝 흔들고 제자리
+    if (slotIndex === -1) {
+      if (wantedLetters.includes(tile.letter)) return // 맞는 자음인데 바구니가 막 차는 중이면 그냥 넘어감
+      playDing()
+      setShakeId(null)
+      requestAnimationFrame(() => setShakeId(tile.id))
+      setWrong((n) => n + 1)
+      return
+    }
+    setWrong(0)
     const slotKey = slots[slotIndex].key
 
     // 바구니 위치를 바닥 기준 좌표로 계산
@@ -182,6 +217,8 @@ export default function App() {
 
   function restart() {
     setFlying({})
+    setWrong(0)
+    setLastAction(Date.now())
     setGame(newGame(level))
   }
 
@@ -197,7 +234,7 @@ export default function App() {
           <Basket key={slot.key} slot={slot} color={colorOf(slot.letter)} basketRef={basketRefs[i]} />
         ))}
       </section>
-      <section className="floor" ref={floorRef}>
+      <section className={'floor' + (showGlow ? ' dim-others' : '')} ref={floorRef}>
         {w > 0 &&
           placed.map((t) => {
             const color = colorOf(t.letter)
@@ -205,7 +242,13 @@ export default function App() {
             return (
               <div
                 key={t.id}
-                className={'tile' + (fly ? ' flying' : '')}
+                className={
+                  'tile' +
+                  (fly ? ' flying' : '') +
+                  (shakeId === t.id ? ' shake' : '') +
+                  (showGlow && hintTile.id === t.id ? ' glow' : '')
+                }
+                onAnimationEnd={() => shakeId === t.id && setShakeId(null)}
                 onPointerDown={() => handleTap(t)}
                 style={{
                   width: tileSize,
@@ -215,6 +258,7 @@ export default function App() {
                   top: fly ? fly.top : t.top,
                   zIndex: fly ? 999 : t.layer,
                   transform: fly ? 'rotate(0deg) scale(0.5)' : `rotate(${t.rotate}deg)`,
+                  '--rot': `${t.rotate}deg`,
                   transitionDuration: `${FLY_MS}ms`,
                   ...(color && { color: color.text, background: color.bg, borderColor: color.text }),
                 }}
@@ -223,6 +267,13 @@ export default function App() {
               </div>
             )
           })}
+        {showHand && (
+          <Hand
+            left={hintTile.left + tileSize * 0.45}
+            top={hintTile.top + tileSize * 0.45}
+            size={tileSize * 0.9}
+          />
+        )}
       </section>
 
       {/* 끝났을 때 (임시 화면, 8단계에서 축하 화면으로 꾸밈) */}

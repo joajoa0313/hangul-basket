@@ -173,3 +173,36 @@ html, body, #root {
   color: #4a3a2a;
   cursor: pointer;
 }
+
+/* 틀렸을 때 살짝 흔들기 (기울기 --rot 는 그대로 두고 좌우로만) */
+.tile.shake { animation: shake 0.45s ease-in-out; }
+@keyframes shake {
+  0%, 100% { transform: rotate(var(--rot)) translateX(0); }
+  20% { transform: rotate(var(--rot)) translateX(-10%); }
+  40% { transform: rotate(var(--rot)) translateX(10%); }
+  60% { transform: rotate(var(--rot)) translateX(-6%); }
+  80% { transform: rotate(var(--rot)) translateX(6%); }
+}
+
+/* 2번 틀리면: 정답 조각은 반짝, 나머지는 흐리게 */
+.floor.dim-others .tile:not(.glow):not(.flying) { opacity: 0.35; }
+.tile.glow {
+  z-index: 998 !important;
+  animation: glow 1s ease-in-out infinite;
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 4px #ffd54a, 0 0 18px 6px rgba(255, 200, 40, 0.6); }
+  50% { box-shadow: 0 0 0 8px #ffd54a, 0 0 32px 14px rgba(255, 200, 40, 0.9); }
+}
+
+/* 손 힌트: 조각을 콕콕 가리키는 움직임 */
+.hand {
+  position: absolute;
+  z-index: 1001;
+  pointer-events: none;
+  animation: poke 0.9s ease-in-out infinite;
+}
+@keyframes poke {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-12%, -12%); }
+}
