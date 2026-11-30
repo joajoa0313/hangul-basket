@@ -1,6 +1,7 @@
 // 4단계: 바구니가 5개로 차면 새 자음 바구니로 바뀌고, 50개를 다 담으면 끝
 // 5단계: 틀리면 띵 소리와 흔들기, 2번 틀리면 정답만 반짝(나머지 흐리게), 5초 가만히 있으면 손 힌트
 // 6단계: 누르기 말고 끌어서 바구니에 놓기도 됨
+// 7단계: 위쪽 큰 지시문 + 음성 + 다시 듣기 버튼, 담을 때 자음 이름 읽기
 // 색 모드: 같게(모양으로만 구별) / 다르게(자음마다 다른 색)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LEVELS, COLORS } from './levels.js'
@@ -8,6 +9,7 @@ import { makeTiles } from './scatter.js'
 import { isCovered, isClear } from './cover.js'
 import { playDing } from './sound.js'
 import Hand from './Hand.jsx'
+import { speak, instruction, NAMES } from './speech.js'
 
 const BASKET_SIZE = 5 // 바구니 하나에 담는 개수
 const FLY_MS = 550 // 날아가는 시간(밀리초)
@@ -209,6 +211,7 @@ export default function App() {
       slotIndex = dropSlot
     }
     setWrong(0)
+    speak(NAMES[tile.letter]) // 담을 때 자음 이름 읽기
     const slotKey = slots[slotIndex].key
 
     // 바구니 위치를 바닥 기준 좌표로 계산
@@ -285,11 +288,36 @@ export default function App() {
 
   const finished = tiles.length === 0
 
+  // 지시문: 지금 나와 있는 바구니 자음으로 만듦
+  const activeLetters = slots.map((s) => s.letter)
+  const guide = instruction(activeLetters)
+  // 바구니가 바뀌면 지시문을 새로 읽어 줌 (자음 이름을 읽는 중이면 그 뒤에 이어서)
+  useEffect(() => {
+    if (!guide.say || finished) return
+    const timer = setTimeout(() => speak(guide.say, { interrupt: false }), 300)
+    return () => clearTimeout(timer)
+  }, [guide.say])
+
   return (
     <div className="game">
       <button className="color-toggle" onClick={() => setColorMode(!colorMode)}>
         {colorMode ? '색 다르게' : '색 같게'}
       </button>
+      <header className="guide">
+        <div className="guide-text">{finished ? '' : guide.text}</div>
+        <button
+          className="listen"
+          onClick={() => speak(guide.say)}
+          aria-label="다시 듣기"
+          title="다시 듣기"
+        >
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M8 18h8l10-8v28l-10-8H8z" fill="currentColor" />
+            <path d="M32 16a10 10 0 0 1 0 16M36 10a17 17 0 0 1 0 28" stroke="currentColor" strokeWidth="4" fill="none" strokeLinecap="round" />
+          </svg>
+          <span>다시 듣기</span>
+        </button>
+      </header>
       <section className="basket-area">
         {slots.map((slot, i) => (
           <Basket key={slot.key} slot={slot} color={colorOf(slot.letter)} basketRef={basketRefs[i]} />
