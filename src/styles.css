@@ -1,0 +1,64 @@
+/* 화면 전체: 위 바구니 영역 + 아래 바닥 영역 */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  background: #fdf8ef;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.game {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 바구니 영역: 화면 높이의 35% */
+.basket-area {
+  flex: 0 0 35%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 8vw;
+  padding: 2vh 4vw 1vh;
+}
+
+.basket {
+  width: min(28vw, 30vh);
+  height: 90%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 바구니에 쓰인 자음 (그림 안에 글자 넣지 않고 코드로 씀) */
+.basket-letter {
+  font-size: clamp(56px, 9vh, 110px);
+  font-weight: 800;
+  color: #4a3a2a;
+  line-height: 1.1;
+}
+
+/* 바구니 모양: 아래가 좁은 사다리꼴 */
+.basket-body {
+  flex: 1;
+  width: 100%;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 4px, transparent 4px 22px),
+    linear-gradient(#e2b26a, #c98d3f);
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%);
+  border-radius: 6px;
+}
+
+/* 바닥 영역: 나머지 높이 */
+.floor {
+  flex: 1;
+  margin: 0 2vw 2vh;
+  border-radius: 24px;
+  background: #efe2cb;
+  box-shadow: inset 0 4px 12px rgba(0,0,0,0.08);
+}
