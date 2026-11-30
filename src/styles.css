@@ -96,3 +96,41 @@ html, body, #root {
   color: #4a3a2a;
   cursor: pointer;
 }
+
+/* 날아가는 움직임 */
+.tile {
+  cursor: pointer;
+  transition-property: left, top, transform, opacity;
+  transition-timing-function: ease-in-out;
+  transition-duration: 0ms;
+}
+.tile.flying { pointer-events: none; }
+
+/* 바닥 밖(바구니 쪽)으로 날아갈 수 있게 */
+.floor { overflow: visible; }
+
+/* 바구니 안에 담긴 자음 */
+.basket-body { position: relative; }
+.basket-items {
+  position: absolute;
+  inset: 12% 14% 10%;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 4%;
+}
+.mini-tile {
+  width: 28%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fffdf8;
+  color: #3b2f25;
+  border: 2px solid #d9c6a5;
+  border-radius: 18%;
+  font-weight: 800;
+  font-size: clamp(18px, 3.5vh, 44px);
+  line-height: 1;
+}
