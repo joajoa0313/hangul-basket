@@ -62,3 +62,37 @@ html, body, #root {
   background: #efe2cb;
   box-shadow: inset 0 4px 12px rgba(0,0,0,0.08);
 }
+
+.floor { position: relative; overflow: hidden; }
+
+/* 자음 조각: 모든 자음이 같은 색 (색으로 구별하지 않고 모양으로 구별하게) */
+.tile {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fffdf8;
+  color: #3b2f25;
+  font-weight: 800;
+  border-radius: 18%;
+  border: 3px solid #d9c6a5;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.18);
+  line-height: 1;
+}
+
+/* 색 모드 바꾸기 버튼 (임시 위치: 왼쪽 위) */
+.color-toggle {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 2px solid #c9b48f;
+  background: #fffdf8;
+  color: #4a3a2a;
+  cursor: pointer;
+}
