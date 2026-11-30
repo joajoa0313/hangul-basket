@@ -11,6 +11,7 @@ import { playDing } from './sound.js'
 import Hand from './Hand.jsx'
 import { speak, instruction, NAMES } from './speech.js'
 
+const IMG = import.meta.env.BASE_URL + 'images/' // 선생님이 만든 그림이 있는 곳
 const BASKET_SIZE = 5 // 바구니 하나에 담는 개수
 const FLY_MS = 550 // 날아가는 시간(밀리초)
 const SWAP_MS = 700 // 바구니가 찬 뒤 새 바구니로 바뀌기까지 기다리는 시간
@@ -57,17 +58,20 @@ function Basket({ slot, color, basketRef }) {
         {slot.letter}
       </div>
       <div className="basket-body" ref={basketRef}>
+        {/* 바구니 뒷부분 -> 담긴 자음 -> 바구니 앞부분 순서로 겹쳐서, 자음이 바구니 안에 들어간 것처럼 보이게 */}
+        <img className="basket-back" src={IMG + 'basket-back.png'} alt="" draggable="false" />
         <div className="basket-items">
           {slot.items.map((t) => (
             <div
               key={t.id}
               className="mini-tile"
-              style={color ? { color: color.text, background: color.bg, borderColor: color.text } : undefined}
+              style={color ? { color: color.text } : undefined}
             >
               {t.letter}
             </div>
           ))}
         </div>
+        <img className="basket-front" src={IMG + 'basket-front.png'} alt="" draggable="false" />
       </div>
     </div>
   )
@@ -219,7 +223,7 @@ export default function App() {
     const basketBox = basketRefs[slotIndex].current.getBoundingClientRect()
     const target = {
       left: basketBox.left - floorBox.left + basketBox.width / 2 - tileSize / 2,
-      top: basketBox.top - floorBox.top + basketBox.height / 2 - tileSize / 2,
+      top: basketBox.top - floorBox.top + basketBox.height * 0.25 - tileSize / 2,
       slotKey,
     }
     setFlying((f) => ({ ...f, [tile.id]: target }))
@@ -311,10 +315,7 @@ export default function App() {
           aria-label="다시 듣기"
           title="다시 듣기"
         >
-          <svg viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M8 18h8l10-8v28l-10-8H8z" fill="currentColor" />
-            <path d="M32 16a10 10 0 0 1 0 16M36 10a17 17 0 0 1 0 28" stroke="currentColor" strokeWidth="4" fill="none" strokeLinecap="round" />
-          </svg>
+          <img src={IMG + 'icon-listen.png'} alt="" draggable="false" />
           <span>다시 듣기</span>
         </button>
       </header>
@@ -354,7 +355,7 @@ export default function App() {
                   transform: fly ? 'rotate(0deg) scale(0.5)' : `rotate(${t.rotate}deg)`,
                   '--rot': `${t.rotate}deg`,
                   transitionDuration: dragging ? '0ms' : `${FLY_MS}ms`,
-                  ...(color && { color: color.text, background: color.bg, borderColor: color.text }),
+                  ...(color && { color: color.text }),
                 }}
               >
                 {t.letter}

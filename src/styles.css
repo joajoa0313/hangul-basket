@@ -5,7 +5,7 @@ html, body, #root {
   height: 100%;
   overflow: hidden;
   font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  background: #fdf8ef;
+  background: #dff0fb url('/images/background.webp') center / cover no-repeat;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
@@ -47,21 +47,20 @@ html, body, #root {
   color: #8a5a1f;
   cursor: pointer;
 }
-.listen svg { width: 1.6em; height: 1.6em; }
+.listen img { width: 1.8em; height: 1.8em; }
 
-/* 바구니 영역: 화면 높이의 28% */
+/* 바구니 영역: 화면 높이의 32% */
 .basket-area {
-  flex: 0 0 28%;
+  flex: 0 0 32%;
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: 8vw;
+  gap: 10vw;
   padding: 0 4vw 1vh;
 }
 
 .basket {
   width: min(28vw, 30vh);
-  height: 90%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -73,17 +72,23 @@ html, body, #root {
   font-weight: 800;
   color: #4a3a2a;
   line-height: 1.1;
+  margin-bottom: -2.5vh; /* 바구니 그림 위쪽 빈 공간만큼 내려서 바구니에 붙게 */
+  position: relative;
+  z-index: 2;
 }
 
-/* 바구니 모양: 아래가 좁은 사다리꼴 */
+/* 바구니: 그림 비율(600x500) 그대로, 높이에 맞춰 크기 결정 */
 .basket-body {
-  flex: 1;
   width: 100%;
-  background:
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 4px, transparent 4px 22px),
-    linear-gradient(#e2b26a, #c98d3f);
-  clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%);
-  border-radius: 6px;
+  aspect-ratio: 6 / 5;
+  position: relative;
+}
+.basket-back, .basket-front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 /* 바닥 영역: 나머지 높이 */
@@ -91,8 +96,8 @@ html, body, #root {
   flex: 1;
   margin: 0 2vw 2vh;
   border-radius: 24px;
-  background: #efe2cb;
-  box-shadow: inset 0 4px 12px rgba(0,0,0,0.08);
+  background: #efd9a8 url('/images/floor.webp') center / cover no-repeat;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
 }
 
 .floor { position: relative; overflow: hidden; }
@@ -103,12 +108,11 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fffdf8;
+  background: url('/images/tile.png') center / 100% 100% no-repeat;
   color: #3b2f25;
   font-weight: 800;
-  border-radius: 18%;
-  border: 3px solid #d9c6a5;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.18);
+  border-radius: 14%;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.2));
   line-height: 1;
 }
 
@@ -142,28 +146,30 @@ html, body, #root {
 .floor { overflow: visible; }
 
 /* 바구니 안에 담긴 자음 */
-.basket-body { position: relative; }
 .basket-items {
   position: absolute;
-  inset: 12% 14% 10%;
+  /* 바구니 입구 쪽: 아래 일부는 앞부분 그림에 가려져서 안에 담긴 것처럼 보임 */
+  top: -40%;
+  bottom: 70%;
+  left: 7%;
+  right: 7%;
   display: flex;
   flex-wrap: wrap-reverse;
   justify-content: center;
   align-content: flex-start;
-  gap: 4%;
+  gap: 1.5%;
 }
 .mini-tile {
-  width: 28%;
+  width: 18.5%;
   aspect-ratio: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fffdf8;
+  background: url('/images/tile.png') center / 100% 100% no-repeat;
   color: #3b2f25;
-  border: 2px solid #d9c6a5;
-  border-radius: 18%;
+  border-radius: 14%;
   font-weight: 800;
-  font-size: clamp(18px, 3.5vh, 44px);
+  font-size: clamp(14px, 2.6vh, 34px);
   line-height: 1;
 }
 
@@ -223,8 +229,8 @@ html, body, #root {
   animation: glow 1s ease-in-out infinite;
 }
 @keyframes glow {
-  0%, 100% { box-shadow: 0 0 0 4px #ffd54a, 0 0 18px 6px rgba(255, 200, 40, 0.6); }
-  50% { box-shadow: 0 0 0 8px #ffd54a, 0 0 32px 14px rgba(255, 200, 40, 0.9); }
+  0%, 100% { box-shadow: 0 0 0 4px #ffd54a, 0 0 18px 6px rgba(255, 200, 40, 0.7); }
+  50% { box-shadow: 0 0 0 8px #ffd54a, 0 0 32px 14px rgba(255, 200, 40, 1); }
 }
 
 /* 손 힌트: 조각을 콕콕 가리키는 움직임 */
