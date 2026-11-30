@@ -2,12 +2,13 @@
 // 5단계: 틀리면 띵 소리와 흔들기, 2번 틀리면 정답만 반짝(나머지 흐리게), 5초 가만히 있으면 손 힌트
 // 6단계: 누르기 말고 끌어서 바구니에 놓기도 됨
 // 7단계: 위쪽 큰 지시문 + 음성 + 다시 듣기 버튼, 담을 때 자음 이름 읽기
+// 8단계: 바구니가 차면 꽉 찬 바구니와 별, 다 끝나면 축하 화면(토끼, 색종이, 다시 하기 / 다음 단계)
 // 색 모드: 같게(모양으로만 구별) / 다르게(자음마다 다른 색)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LEVELS, COLORS } from './levels.js'
 import { makeTiles } from './scatter.js'
 import { isCovered, isClear } from './cover.js'
-import { playDing } from './sound.js'
+import { playDing, playCheer } from './sound.js'
 import Hand from './Hand.jsx'
 import { speak, instruction, NAMES } from './speech.js'
 
@@ -51,6 +52,10 @@ function takeNext(queue, otherLetter) {
 
 function Basket({ slot, color, basketRef }) {
   const full = slot.items.length >= BASKET_SIZE
+  // 바구니가 차는 순간 짧은 칭찬 소리
+  useEffect(() => {
+    if (full) playCheer()
+  }, [full])
   if (!slot.letter) return <div className="basket empty" />
   return (
     <div className={'basket' + (full ? ' full' : '')}>
@@ -59,6 +64,16 @@ function Basket({ slot, color, basketRef }) {
       </div>
       <div className="basket-body" ref={basketRef}>
         {/* 바구니 뒷부분 -> 담긴 자음 -> 바구니 앞부분 순서로 겹쳐서, 자음이 바구니 안에 들어간 것처럼 보이게 */}
+        {full ? (
+          <>
+            {/* 꽉 찬 바구니 그림과 반짝이는 별 */}
+            <img className="basket-full-img" src={IMG + 'basket-full.webp'} alt="" draggable="false" />
+            <img className="pop-star s1" src={IMG + 'star.png'} alt="" draggable="false" />
+            <img className="pop-star s2" src={IMG + 'star.png'} alt="" draggable="false" />
+            <img className="pop-star s3" src={IMG + 'star.png'} alt="" draggable="false" />
+          </>
+        ) : (
+          <>
         <img className="basket-back" src={IMG + 'basket-back.png'} alt="" draggable="false" />
         <div className="basket-items">
           {slot.items.map((t) => (
@@ -72,6 +87,8 @@ function Basket({ slot, color, basketRef }) {
           ))}
         </div>
         <img className="basket-front" src={IMG + 'basket-front.png'} alt="" draggable="false" />
+          </>
+        )}
       </div>
     </div>
   )
@@ -93,8 +110,8 @@ function useSize(ref) {
 }
 
 export default function App() {
-  const level = 1
-  const [game, setGame] = useState(() => newGame(level))
+  const [level, setLevel] = useState(1)
+  const [game, setGame] = useState(() => newGame(1))
   const [flying, setFlying] = useState({}) // 날아가는 중인 조각: id -> { 목표 위치, 바구니 번호 }
   const [colorMode, setColorMode] = useState(false)
   const [wrong, setWrong] = useState(0) // 연속으로 틀린 횟수
@@ -283,14 +300,25 @@ export default function App() {
     putTile(tile, dropSlot)
   }
 
-  function restart() {
+  // 새 판 시작 (같은 단계 또는 다음 단계)
+  function restart(nextLevel = level) {
     setFlying({})
     setWrong(0)
+    setDrag(null)
     setLastAction(Date.now())
-    setGame(newGame(level))
+    setLevel(nextLevel)
+    setGame(newGame(nextLevel))
   }
 
   const finished = tiles.length === 0
+
+  // 다 끝나면 축하 소리와 음성
+  useEffect(() => {
+    if (!finished) return
+    playCheer(true)
+    const timer = setTimeout(() => speak('다 정리했어요! 참 잘했어요!'), 500)
+    return () => clearTimeout(timer)
+  }, [finished])
 
   // 지시문: 지금 나와 있는 바구니 자음으로 만듦
   const activeLetters = slots.map((s) => s.letter)
@@ -371,13 +399,38 @@ export default function App() {
         )}
       </section>
 
-      {/* 끝났을 때 (임시 화면, 8단계에서 축하 화면으로 꾸밈) */}
+      {/* 끝났을 때: 축하 화면 */}
       {finished && (
         <div className="finish">
+          {/* 떨어지는 색종이 */}
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <img
+              key={i}
+              className="confetti"
+              src={IMG + 'confetti.png'}
+              style={{ left: `${i * 17 - 5}%`, animationDelay: `${(i % 3) * 0.6}s` }}
+              alt=""
+              draggable="false"
+            />
+          ))}
+          <div className="finish-stage">
+            <img className="finish-star left" src={IMG + 'star.png'} alt="" draggable="false" />
+            <img className="finish-rabbit" src={IMG + 'character.webp'} alt="" draggable="false" />
+            <img className="finish-star right" src={IMG + 'star.png'} alt="" draggable="false" />
+          </div>
           <div className="finish-text">다 정리했어요!</div>
-          <button className="finish-button" onClick={restart}>
-            다시 하기
-          </button>
+          <div className="finish-buttons">
+            <button className="finish-button" onClick={() => restart(level)}>
+              <img src={IMG + 'icon-replay.png'} alt="" draggable="false" />
+              <span>다시 하기</span>
+            </button>
+            {level < 4 && (
+              <button className="finish-button" onClick={() => restart(level + 1)}>
+                <img src={IMG + 'icon-next.png'} alt="" draggable="false" />
+                <span>다음 단계</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
