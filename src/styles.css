@@ -134,3 +134,42 @@ html, body, #root {
   font-size: clamp(18px, 3.5vh, 44px);
   line-height: 1;
 }
+
+/* 새 바구니가 나올 때 통 튀어나오는 움직임 */
+.basket { animation: basket-in 0.4s ease-out; }
+@keyframes basket-in {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+/* 꽉 찬 바구니: 살짝 커졌다가 사라질 준비 */
+.basket.full { transform: scale(1.06); transition: transform 0.2s; }
+.basket.empty { animation: none; }
+
+/* 끝났을 때 (임시) */
+.finish {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4vh;
+  background: rgba(253, 248, 239, 0.92);
+}
+.finish-text {
+  font-size: clamp(56px, 10vh, 120px);
+  font-weight: 800;
+  color: #4a3a2a;
+}
+.finish-button {
+  font: inherit;
+  font-size: clamp(28px, 5vh, 56px);
+  font-weight: 700;
+  padding: 0.4em 1.2em;
+  border-radius: 999px;
+  border: 3px solid #c98d3f;
+  background: #fffdf8;
+  color: #4a3a2a;
+  cursor: pointer;
+}

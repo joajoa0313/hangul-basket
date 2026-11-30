@@ -1,23 +1,55 @@
-// 3단계: 자음을 누르면 맞는 바구니로 날아가고, 아래 깔린 자음이 드러남
+// 4단계: 바구니가 5개로 차면 새 자음 바구니로 바뀌고, 50개를 다 담으면 끝
 // 색 모드: 같게(모양으로만 구별) / 다르게(자음마다 다른 색)
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LEVELS, COLORS } from './levels.js'
 import { makeTiles } from './scatter.js'
-import { isCovered } from './cover.js'
+import { isCovered, isClear } from './cover.js'
 
 const BASKET_SIZE = 5 // 바구니 하나에 담는 개수
 const FLY_MS = 550 // 날아가는 시간(밀리초)
+const SWAP_MS = 700 // 바구니가 찬 뒤 새 바구니로 바뀌기까지 기다리는 시간
 
-function Basket({ letter, color, items, basketRef }) {
+// 바구니 순서 만들기: 자음마다 2번씩 (5종류 x 2 = 10개 바구니)
+function makeQueue(letters) {
+  return [...letters, ...letters]
+}
+
+// 처음 시작 상태
+function newGame(level) {
+  const letters = LEVELS[level]
+  const queue = makeQueue(letters)
+  const first = queue.shift()
+  const second = queue.shift()
+  return {
+    tiles: makeTiles(letters),
+    slots: [
+      { key: 0, letter: first, items: [] },
+      { key: 1, letter: second, items: [] },
+    ],
+    queue,
+  }
+}
+
+// 다른 바구니와 겹치지 않는 다음 자음 꺼내기 (없으면 빈 자리)
+function takeNext(queue, otherLetter) {
+  const i = queue.findIndex((l) => l !== otherLetter)
+  if (i === -1) return { letter: null, queue }
+  const rest = [...queue]
+  const [letter] = rest.splice(i, 1)
+  return { letter, queue: rest }
+}
+
+function Basket({ slot, color, basketRef }) {
+  const full = slot.items.length >= BASKET_SIZE
+  if (!slot.letter) return <div className="basket empty" />
   return (
-    <div className="basket">
+    <div className={'basket' + (full ? ' full' : '')}>
       <div className="basket-letter" style={color ? { color: color.text } : undefined}>
-        {letter}
+        {slot.letter}
       </div>
       <div className="basket-body" ref={basketRef}>
-        {/* 담긴 자음을 작게 쌓아 보여 줌 */}
         <div className="basket-items">
-          {items.map((t) => (
+          {slot.items.map((t) => (
             <div
               key={t.id}
               className="mini-tile"
@@ -37,6 +69,7 @@ function useSize(ref) {
   const [size, setSize] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
     const el = ref.current
+    if (!el) return
     const observer = new ResizeObserver(() => {
       setSize({ w: el.clientWidth, h: el.clientHeight })
     })
@@ -48,14 +81,13 @@ function useSize(ref) {
 
 export default function App() {
   const level = 1
-  const baskets = ['ㄱ', 'ㄴ']
-  const [tiles, setTiles] = useState(() => makeTiles(LEVELS[level]))
-  const [flying, setFlying] = useState({}) // 날아가는 중인 조각: id -> 목표 위치
-  const [inBasket, setInBasket] = useState({ ㄱ: [], ㄴ: [] })
+  const [game, setGame] = useState(() => newGame(level))
+  const [flying, setFlying] = useState({}) // 날아가는 중인 조각: id -> { 목표 위치, 바구니 번호 }
   const [colorMode, setColorMode] = useState(false)
+  const { tiles, slots } = game
 
   const floorRef = useRef(null)
-  const basketRefs = { ㄱ: useRef(null), ㄴ: useRef(null) }
+  const basketRefs = [useRef(null), useRef(null)]
   const { w, h } = useSize(floorRef)
 
   const colorOf = (letter) => (colorMode ? COLORS[LEVELS[level].indexOf(letter)] : null)
@@ -69,28 +101,77 @@ export default function App() {
     top: pad + t.y * (h - tileSize - pad * 2),
   }))
 
+  // 바구니가 꽉 차면 잠시 뒤 새 바구니로 바꾸기
+  useEffect(() => {
+    const fullIndex = slots.findIndex((s) => s.letter && s.items.length >= BASKET_SIZE)
+    // 빈 자리가 있고, 이제 넣을 수 있는 자음이 생겼으면 채우기
+    const emptyIndex = slots.findIndex((s) => !s.letter)
+    if (fullIndex === -1 && emptyIndex === -1) return
+    const timer = setTimeout(() => {
+      setGame((g) => {
+        const i = g.slots.findIndex((s) => (s.letter && s.items.length >= BASKET_SIZE) || !s.letter)
+        if (i === -1) return g
+        const other = g.slots[1 - i]
+        const otherBusy = other.letter && other.items.length < BASKET_SIZE ? other.letter : null
+        const { letter, queue } = takeNext(g.queue, otherBusy)
+        if (!letter && !g.slots[i].letter) return g // 아직 넣을 게 없음
+        const slotsNext = [...g.slots]
+        slotsNext[i] = { key: g.slots[i].key + 2, letter, items: [] }
+        return { ...g, slots: slotsNext, queue }
+      })
+    }, fullIndex !== -1 ? SWAP_MS : 50)
+    return () => clearTimeout(timer)
+  }, [slots])
+
+  // 게임이 막히지 않게: 바구니 자음 중 완전히 드러난 것이 하나도 없으면 하나를 맨 위로 올림
+  useEffect(() => {
+    if (w === 0) return
+    const wanted = slots.filter((s) => s.letter && s.items.length < BASKET_SIZE).map((s) => s.letter)
+    if (wanted.length === 0) return
+    const free = placed.filter((t) => !flying[t.id])
+    const candidates = free.filter((t) => wanted.includes(t.letter))
+    if (candidates.length === 0) return
+    const anyVisible = candidates.some((t) => isClear(t, free, tileSize))
+    if (anyVisible) return
+    const pick = candidates.reduce((a, b) => (a.layer > b.layer ? a : b))
+    const top = Math.max(...tiles.map((t) => t.layer)) + 1
+    setGame((g) => ({
+      ...g,
+      tiles: g.tiles.map((t) => (t.id === pick.id ? { ...t, layer: top } : t)),
+    }))
+  })
+
   function handleTap(tile) {
     if (flying[tile.id]) return
     // 위에 다른 조각이 반 넘게 덮고 있으면 누를 수 없음
     if (isCovered(tile, placed.filter((t) => !flying[t.id]), tileSize)) return
+    // 이 자음을 담을 수 있는 바구니 찾기 (날아가는 중인 것까지 세어서 5개 넘지 않게)
+    const slotIndex = slots.findIndex((s) => {
+      if (s.letter !== tile.letter) return false
+      const coming = Object.values(flying).filter((f) => f.slotKey === s.key).length
+      return s.items.length + coming < BASKET_SIZE
+    })
     // 지금 바구니에 없는 자음이면 아직은 아무 일도 없음 (5단계에서 띵 소리와 흔들기)
-    if (!baskets.includes(tile.letter)) return
-    // 바구니가 꽉 찼으면 담지 않음 (4단계에서 새 바구니로 바뀜)
-    if (inBasket[tile.letter].length >= BASKET_SIZE) return
+    if (slotIndex === -1) return
+    const slotKey = slots[slotIndex].key
 
     // 바구니 위치를 바닥 기준 좌표로 계산
     const floorBox = floorRef.current.getBoundingClientRect()
-    const basketBox = basketRefs[tile.letter].current.getBoundingClientRect()
+    const basketBox = basketRefs[slotIndex].current.getBoundingClientRect()
     const target = {
       left: basketBox.left - floorBox.left + basketBox.width / 2 - tileSize / 2,
       top: basketBox.top - floorBox.top + basketBox.height / 2 - tileSize / 2,
+      slotKey,
     }
     setFlying((f) => ({ ...f, [tile.id]: target }))
 
     // 다 날아가면 바닥에서 빼고 바구니에 넣기
     setTimeout(() => {
-      setTiles((list) => list.filter((t) => t.id !== tile.id))
-      setInBasket((b) => ({ ...b, [tile.letter]: [...b[tile.letter], tile] }))
+      setGame((g) => ({
+        ...g,
+        tiles: g.tiles.filter((t) => t.id !== tile.id),
+        slots: g.slots.map((s) => (s.key === slotKey ? { ...s, items: [...s.items, tile] } : s)),
+      }))
       setFlying((f) => {
         const next = { ...f }
         delete next[tile.id]
@@ -99,20 +180,21 @@ export default function App() {
     }, FLY_MS)
   }
 
+  function restart() {
+    setFlying({})
+    setGame(newGame(level))
+  }
+
+  const finished = tiles.length === 0
+
   return (
     <div className="game">
       <button className="color-toggle" onClick={() => setColorMode(!colorMode)}>
         {colorMode ? '색 다르게' : '색 같게'}
       </button>
       <section className="basket-area">
-        {baskets.map((letter) => (
-          <Basket
-            key={letter}
-            letter={letter}
-            color={colorOf(letter)}
-            items={inBasket[letter]}
-            basketRef={basketRefs[letter]}
-          />
+        {slots.map((slot, i) => (
+          <Basket key={slot.key} slot={slot} color={colorOf(slot.letter)} basketRef={basketRefs[i]} />
         ))}
       </section>
       <section className="floor" ref={floorRef}>
@@ -142,6 +224,16 @@ export default function App() {
             )
           })}
       </section>
+
+      {/* 끝났을 때 (임시 화면, 8단계에서 축하 화면으로 꾸밈) */}
+      {finished && (
+        <div className="finish">
+          <div className="finish-text">다 정리했어요!</div>
+          <button className="finish-button" onClick={restart}>
+            다시 하기
+          </button>
+        </div>
+      )}
     </div>
   )
 }
