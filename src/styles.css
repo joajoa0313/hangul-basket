@@ -444,7 +444,7 @@ html, body, #root {
 }
 
 /* ---- 교사 설정 ---- */
-/* 톱니바퀴: 작고 흐리게, 1초 꾹 누르면 둘레가 채워지며 열림 */
+/* 톱니바퀴: 작고 흐리게, 누르면 교사 설정이 열림 */
 .gear-button {
   position: absolute;
   top: 12px;
@@ -463,19 +463,6 @@ html, body, #root {
   user-select: none;
 }
 .gear-button svg { width: 100%; height: 100%; fill: #8a6a48; }
-.gear-ring {
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  background: conic-gradient(#c98d3f var(--fill, 0%), transparent 0);
-  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%);
-  mask: radial-gradient(circle, transparent 58%, #000 60%);
-  pointer-events: none;
-}
-.gear-button.holding { opacity: 1; }
-.gear-button.holding .gear-ring { animation: gear-fill 1s linear forwards; }
-@property --fill { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
-@keyframes gear-fill { from { --fill: 0%; } to { --fill: 100%; } }
 
 .panel-backdrop {
   position: absolute;
@@ -565,18 +552,3 @@ html, body, #root {
   box-shadow: 0 5px 0 #a06c2a;
 }
 .panel-skip:active { transform: translateY(3px); box-shadow: 0 2px 0 #a06c2a; }
-/* 톱니바퀴를 짧게 눌렀을 때 나오는 안내 */
-.gear-tip {
-  position: absolute;
-  top: 68px;
-  right: 12px;
-  z-index: 1000;
-  padding: 0.4em 0.8em;
-  border-radius: 12px;
-  background: #fffdf8;
-  border: 3px solid #c98d3f;
-  color: #3b2f25;
-  font-size: clamp(16px, 2.2vh, 22px);
-  font-weight: 700;
-  pointer-events: none;
-}

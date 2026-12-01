@@ -33,7 +33,7 @@ export default function Start({ level, colorMode, length, musicOn, onColor, onLe
         ))}
       </div>
 
-      {/* 교사 설정: 톱니바퀴 1초 꾹 누르기 (길이, 색, 음악) */}
+      {/* 교사 설정: 톱니바퀴 누르기 (길이, 색, 음악) */}
       <TeacherPanel
         open={panelOpen}
         onOpen={() => setPanelOpen(true)}

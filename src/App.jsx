@@ -5,7 +5,7 @@
 // 8단계: 바구니가 차면 꽉 찬 바구니와 별, 다 끝나면 축하 화면(토끼, 색종이, 다시 하기 / 다음 단계)
 // 9단계: 시작 화면에서 단계(1~4)와 색 모드를 고르고 시작, 게임 중 '처음으로' 버튼
 // 색 모드: 같게(모양으로만 구별) / 다르게(자음마다 다른 색)
-// 교사 설정: 톱니바퀴를 1초 꾹 누르면 열림. 길이(짧게·보통·길게), 색, 단계, 넘기기
+// 교사 설정: 톱니바퀴를 누르면 열림. 길이(짧게·보통·길게), 색, 음악, 단계, 넘기기
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LEVELS, COLORS, LENGTHS } from './levels.js'
 import { makeTiles } from './scatter.js'
@@ -140,6 +140,16 @@ export default function App() {
   const [level, setLevel] = useState(() => loadSetting('level', 1))
   const [colorMode, setColorMode] = useState(() => loadSetting('color', false))
   const [musicOn, setMusicOn] = useState(() => loadSetting('music', true))
+
+  // 홈 화면부터 음악. 브라우저는 화면을 한 번 누르기 전에는 소리를 막을 수 있어서,
+  // 열자마자 틀어 보고, 막히면 화면 어디든 처음 누르는 순간 시작
+  useEffect(() => {
+    if (!musicOn) return
+    startMusic()
+    const first = () => startMusic()
+    window.addEventListener('pointerdown', first, { once: true })
+    return () => window.removeEventListener('pointerdown', first)
+  }, [musicOn])
   const [length, setLength] = useState(() => {
     const v = loadSetting('length', 'long')
     return LENGTHS[v] ? v : 'long'
@@ -149,17 +159,15 @@ export default function App() {
     setLevel(lv)
     saveSetting('level', lv)
     setScreen('game')
-    if (musicOn) startMusic() // 단계를 누르는 순간 음악 시작
   }
   function goHome() {
-    stopMusic()
     setScreen('start')
   }
   function changeMusic(v) {
     setMusicOn(v)
     saveSetting('music', v)
-    if (!v) stopMusic()
-    else if (screen === 'game') startMusic() // 홈 화면에서는 기억만 하고, 단계를 누를 때 시작
+    if (v) startMusic()
+    else stopMusic()
   }
   function changeColor(v) {
     setColorMode(v)
@@ -519,7 +527,7 @@ function Game({ startLevel, colorMode, length, onColor, onLength, onLevel, music
         )}
       </section>
 
-      {/* 교사 설정: 톱니바퀴 1초 꾹 누르기 */}
+      {/* 교사 설정: 톱니바퀴 누르기 */}
       <TeacherPanel
         open={panelOpen}
         onOpen={() => setPanelOpen(true)}
