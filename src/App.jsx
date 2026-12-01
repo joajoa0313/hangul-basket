@@ -5,7 +5,7 @@
 // 8단계: 바구니가 차면 꽉 찬 바구니와 별, 다 끝나면 축하 화면(토끼, 색종이, 다시 하기 / 다음 단계)
 // 9단계: 시작 화면에서 단계(1~4)와 색 모드를 고르고 시작, 게임 중 '처음으로' 버튼
 // 색 모드: 같게(모양으로만 구별) / 다르게(자음마다 다른 색)
-// 교사 설정: 톱니바퀴를 2초 꾹 누르면 열림. 길이(짧게·보통·길게), 색, 단계, 넘기기
+// 교사 설정: 톱니바퀴를 1초 꾹 누르면 열림. 길이(짧게·보통·길게), 색, 단계, 넘기기
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LEVELS, COLORS, LENGTHS } from './levels.js'
 import { makeTiles } from './scatter.js'
@@ -502,7 +502,7 @@ function Game({ startLevel, colorMode, length, onColor, onLength, onLevel, onHom
         )}
       </section>
 
-      {/* 교사 설정: 톱니바퀴 2초 꾹 누르기 */}
+      {/* 교사 설정: 톱니바퀴 1초 꾹 누르기 */}
       <TeacherPanel
         open={panelOpen}
         onOpen={() => setPanelOpen(true)}

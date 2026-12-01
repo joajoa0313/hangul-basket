@@ -443,7 +443,7 @@ html, body, #root {
 }
 
 /* ---- 교사 설정 ---- */
-/* 톱니바퀴: 작고 흐리게, 2초 꾹 누르면 둘레가 채워지며 열림 */
+/* 톱니바퀴: 작고 흐리게, 1초 꾹 누르면 둘레가 채워지며 열림 */
 .gear-button {
   position: absolute;
   top: 12px;
@@ -472,7 +472,7 @@ html, body, #root {
   pointer-events: none;
 }
 .gear-button.holding { opacity: 1; }
-.gear-button.holding .gear-ring { animation: gear-fill 2s linear forwards; }
+.gear-button.holding .gear-ring { animation: gear-fill 1s linear forwards; }
 @property --fill { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 @keyframes gear-fill { from { --fill: 0%; } to { --fill: 100%; } }
 
