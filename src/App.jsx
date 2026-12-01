@@ -14,6 +14,7 @@ import { playDing, playCheer } from './sound.js'
 import Hand from './Hand.jsx'
 import Start from './Start.jsx'
 import TeacherPanel from './TeacherPanel.jsx'
+import { startMusic, stopMusic } from './music.js'
 import { speak, instruction, NAMES } from './speech.js'
 
 const IMG = import.meta.env.BASE_URL + 'images/' // 선생님이 만든 그림이 있는 곳
@@ -138,6 +139,7 @@ export default function App() {
   const [screen, setScreen] = useState('start')
   const [level, setLevel] = useState(() => loadSetting('level', 1))
   const [colorMode, setColorMode] = useState(() => loadSetting('color', false))
+  const [musicOn, setMusicOn] = useState(() => loadSetting('music', true))
   const [length, setLength] = useState(() => {
     const v = loadSetting('length', 'long')
     return LENGTHS[v] ? v : 'long'
@@ -147,6 +149,17 @@ export default function App() {
     setLevel(lv)
     saveSetting('level', lv)
     setScreen('game')
+    if (musicOn) startMusic() // 단계를 누르는 순간 음악 시작
+  }
+  function goHome() {
+    stopMusic()
+    setScreen('start')
+  }
+  function changeMusic(v) {
+    setMusicOn(v)
+    saveSetting('music', v)
+    if (v) startMusic()
+    else stopMusic()
   }
   function changeColor(v) {
     setColorMode(v)
@@ -181,12 +194,14 @@ export default function App() {
       onColor={changeColor}
       onLength={changeLength}
       onLevel={changeLevel}
-      onHome={() => setScreen('start')}
+      musicOn={musicOn}
+      onMusic={changeMusic}
+      onHome={goHome}
     />
   )
 }
 
-function Game({ startLevel, colorMode, length, onColor, onLength, onLevel, onHome }) {
+function Game({ startLevel, colorMode, length, onColor, onLength, onLevel, musicOn, onMusic, onHome }) {
   const [level, setLevel] = useState(startLevel)
   const [game, setGame] = useState(() => newGame(startLevel, length))
   const [panelOpen, setPanelOpen] = useState(false) // 교사 설정 창이 열렸는지
@@ -513,6 +528,8 @@ function Game({ startLevel, colorMode, length, onColor, onLength, onLevel, onHom
         finished={finished}
         onLevel={pickLevel}
         onColor={onColor}
+        musicOn={musicOn}
+        onMusic={onMusic}
         onLength={pickLength}
         onSkip={skip}
       />

@@ -1,5 +1,5 @@
 // 교사 설정: 오른쪽 위 톱니바퀴를 1초 동안 꾹 누르면 열림 (학생이 실수로 열지 않게)
-// 길이(짧게·보통·길게), 색 같게/다르게, 단계, 넘기기
+// 길이(짧게·보통·길게), 색 같게/다르게, 음악 켜기/끄기, 단계, 넘기기
 import { useRef, useState } from 'react'
 import { LEVELS, LENGTHS, LENGTH_KEYS } from './levels.js'
 
@@ -7,7 +7,7 @@ const HOLD_MS = 1000 // 꾹 누르는 시간
 
 export default function TeacherPanel({
   open, onOpen, onClose, level, colorMode, length, finished,
-  onLevel, onColor, onLength, onSkip,
+  onLevel, onColor, onLength, onSkip, musicOn, onMusic,
 }) {
   const [holding, setHolding] = useState(false)
   const [tip, setTip] = useState(false) // 짧게 눌렀을 때 "꾹 눌러요" 안내
@@ -92,6 +92,18 @@ export default function TeacherPanel({
                 </button>
                 <button className={'panel-choice' + (colorMode ? ' on' : '')} onClick={() => onColor(true)}>
                   색 다르게
+                </button>
+              </div>
+            </div>
+
+            <div className="panel-row">
+              <div className="panel-label">음악</div>
+              <div className="panel-choices">
+                <button className={'panel-choice' + (musicOn ? ' on' : '')} onClick={() => onMusic(true)}>
+                  켜기
+                </button>
+                <button className={'panel-choice' + (!musicOn ? ' on' : '')} onClick={() => onMusic(false)}>
+                  끄기
                 </button>
               </div>
             </div>
