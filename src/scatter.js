@@ -1,5 +1,4 @@
 // 바닥에 자음 조각을 흩어 놓는 위치 만들기
-import { COUNT_PER_LETTER } from './levels.js'
 
 // 0~1 사이 값. 두 번 뽑아 평균을 내서 가운데에 조금 더 몰리게 함 (수북이 쌓인 느낌)
 function softRandom() {
@@ -16,12 +15,12 @@ function shuffle(list) {
   return a
 }
 
-// 조각 목록 만들기: 자음 5종류 x 10개 = 50개
+// 조각 목록 만들기: 자음 5종류 x count개 (길이 설정에 따라 3, 5, 10개)
 // x, y 는 바닥 안에서의 위치(0~1), 나중에 나온 조각일수록 위에 놓임
-export function makeTiles(letters) {
+export function makeTiles(letters, count) {
   const all = []
   letters.forEach((letter) => {
-    for (let i = 0; i < COUNT_PER_LETTER; i++) all.push(letter)
+    for (let i = 0; i < count; i++) all.push(letter)
   })
   return shuffle(all).map((letter, index) => ({
     id: index,

@@ -1,9 +1,9 @@
 // 9단계: 시작 화면 - 단계(1~4)와 색 모드를 고르고 시작
-import { LEVELS, COLORS } from './levels.js'
+import { LEVELS, COLORS, LENGTHS, LENGTH_KEYS } from './levels.js'
 
 const IMG = import.meta.env.BASE_URL + 'images/'
 
-export default function Start({ level, colorMode, onColor, onStart }) {
+export default function Start({ level, colorMode, length, onColor, onLength, onStart }) {
   return (
     <div className="start">
       <h1 className="start-title">자음 바구니</h1>
@@ -40,6 +40,20 @@ export default function Start({ level, colorMode, onColor, onStart }) {
           <img src={IMG + 'icon-color-diff.png'} alt="" draggable="false" />
           <span>색 다르게</span>
         </button>
+      </div>
+
+      {/* 한 판 길이 고르기 */}
+      <div className="length-row">
+        {LENGTH_KEYS.map((k) => (
+          <button
+            key={k}
+            className={'length-choice' + (k === length ? ' on' : '')}
+            onClick={() => onLength(k)}
+          >
+            {LENGTHS[k].label}
+            <small>{LENGTHS[k].count * 5}개</small>
+          </button>
+        ))}
       </div>
     </div>
   )

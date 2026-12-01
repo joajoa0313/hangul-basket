@@ -6,8 +6,13 @@ export const LEVELS = {
   4: ['ㅂ', 'ㅊ', 'ㅍ', 'ㅎ', 'ㅁ'],
 }
 
-// 자음 하나당 개수
-export const COUNT_PER_LETTER = 10
+// 한 판 길이 (교사 설정): 자음 하나당 개수, 바구니 하나에 담는 개수
+export const LENGTHS = {
+  short: { label: '짧게', count: 3, basket: 3 }, // 총 15개
+  normal: { label: '보통', count: 5, basket: 5 }, // 총 25개
+  long: { label: '길게', count: 10, basket: 5 }, // 총 50개
+}
+export const LENGTH_KEYS = ['short', 'normal', 'long']
 
 // "색 다르게" 모드에서 쓰는 색 (단계마다 자음 순서대로 하나씩)
 // 글자색 / 조각 바탕색

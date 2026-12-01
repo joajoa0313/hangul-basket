@@ -5,36 +5,41 @@
 // 8단계: 바구니가 차면 꽉 찬 바구니와 별, 다 끝나면 축하 화면(토끼, 색종이, 다시 하기 / 다음 단계)
 // 9단계: 시작 화면에서 단계(1~4)와 색 모드를 고르고 시작, 게임 중 '처음으로' 버튼
 // 색 모드: 같게(모양으로만 구별) / 다르게(자음마다 다른 색)
+// 교사 설정: 톱니바퀴를 2초 꾹 누르면 열림. 길이(짧게·보통·길게), 색, 단계, 넘기기
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { LEVELS, COLORS } from './levels.js'
+import { LEVELS, COLORS, LENGTHS } from './levels.js'
 import { makeTiles } from './scatter.js'
 import { isCovered, isClear } from './cover.js'
 import { playDing, playCheer } from './sound.js'
 import Hand from './Hand.jsx'
 import Start from './Start.jsx'
+import TeacherPanel from './TeacherPanel.jsx'
 import { speak, instruction, NAMES } from './speech.js'
 
 const IMG = import.meta.env.BASE_URL + 'images/' // 선생님이 만든 그림이 있는 곳
-const BASKET_SIZE = 5 // 바구니 하나에 담는 개수
 const FLY_MS = 550 // 날아가는 시간(밀리초)
 const SWAP_MS = 700 // 바구니가 찬 뒤 새 바구니로 바뀌기까지 기다리는 시간
 const IDLE_MS = 5000 // 이만큼 가만히 있으면 손 힌트
 const WRONG_LIMIT = 2 // 이만큼 틀리면 정답 반짝
 const DRAG_START = 12 // 손가락이 이만큼(픽셀) 움직이면 '끌기'로 봄 (그보다 적으면 '누르기')
 
-// 바구니 순서 만들기: 자음마다 2번씩 (5종류 x 2 = 10개 바구니)
-function makeQueue(letters) {
-  return [...letters, ...letters]
+// 바구니 순서 만들기: 자음마다 (개수 / 바구니 크기)번씩. 길게면 2번, 짧게·보통은 1번
+function makeQueue(letters, length) {
+  const { count, basket } = LENGTHS[length]
+  const times = Math.ceil(count / basket)
+  const queue = []
+  for (let i = 0; i < times; i++) queue.push(...letters)
+  return queue
 }
 
 // 처음 시작 상태
-function newGame(level) {
+function newGame(level, length) {
   const letters = LEVELS[level]
-  const queue = makeQueue(letters)
+  const queue = makeQueue(letters, length)
   const first = queue.shift()
   const second = queue.shift()
   return {
-    tiles: makeTiles(letters),
+    tiles: makeTiles(letters, LENGTHS[length].count),
     slots: [
       { key: 0, letter: first, items: [] },
       { key: 1, letter: second, items: [] },
@@ -52,8 +57,8 @@ function takeNext(queue, otherLetter) {
   return { letter, queue: rest }
 }
 
-function Basket({ slot, color, basketRef }) {
-  const full = slot.items.length >= BASKET_SIZE
+function Basket({ slot, color, basketRef, size }) {
+  const full = slot.items.length >= size
   // 바구니가 차는 순간 짧은 칭찬 소리
   useEffect(() => {
     if (full) playCheer()
@@ -133,6 +138,10 @@ export default function App() {
   const [screen, setScreen] = useState('start')
   const [level, setLevel] = useState(() => loadSetting('level', 1))
   const [colorMode, setColorMode] = useState(() => loadSetting('color', false))
+  const [length, setLength] = useState(() => {
+    const v = loadSetting('length', 'long')
+    return LENGTHS[v] ? v : 'long'
+  })
 
   function start(lv) {
     setLevel(lv)
@@ -143,16 +152,45 @@ export default function App() {
     setColorMode(v)
     saveSetting('color', v)
   }
+  function changeLength(v) {
+    setLength(v)
+    saveSetting('length', v)
+  }
+  function changeLevel(v) {
+    setLevel(v)
+    saveSetting('level', v)
+  }
 
   if (screen === 'start') {
-    return <Start level={level} colorMode={colorMode} onColor={changeColor} onStart={start} />
+    return (
+      <Start
+        level={level}
+        colorMode={colorMode}
+        length={length}
+        onColor={changeColor}
+        onLength={changeLength}
+        onStart={start}
+      />
+    )
   }
-  return <Game startLevel={level} colorMode={colorMode} onHome={() => setScreen('start')} />
+  return (
+    <Game
+      startLevel={level}
+      colorMode={colorMode}
+      length={length}
+      onColor={changeColor}
+      onLength={changeLength}
+      onLevel={changeLevel}
+      onHome={() => setScreen('start')}
+    />
+  )
 }
 
-function Game({ startLevel, colorMode, onHome }) {
+function Game({ startLevel, colorMode, length, onColor, onLength, onLevel, onHome }) {
   const [level, setLevel] = useState(startLevel)
-  const [game, setGame] = useState(() => newGame(startLevel))
+  const [game, setGame] = useState(() => newGame(startLevel, length))
+  const [panelOpen, setPanelOpen] = useState(false) // 교사 설정 창이 열렸는지
+  const BASKET_SIZE = LENGTHS[length].basket // 바구니 하나에 담는 개수
   const [flying, setFlying] = useState({}) // 날아가는 중인 조각: id -> { 목표 위치, 바구니 번호 }
   const [wrong, setWrong] = useState(0) // 연속으로 틀린 횟수
   const [shakeId, setShakeId] = useState(null) // 흔들리는 조각
@@ -341,13 +379,32 @@ function Game({ startLevel, colorMode, onHome }) {
   }
 
   // 새 판 시작 (같은 단계 또는 다음 단계)
-  function restart(nextLevel = level) {
+  function restart(nextLevel = level, nextLength = length) {
     setFlying({})
     setWrong(0)
     setDrag(null)
     setLastAction(Date.now())
     setLevel(nextLevel)
-    setGame(newGame(nextLevel))
+    onLevel(nextLevel)
+    setGame(newGame(nextLevel, nextLength))
+  }
+
+  // 교사 설정에서 바꾸기
+  function pickLevel(lv) {
+    setPanelOpen(false)
+    restart(lv)
+  }
+  function pickLength(v) {
+    onLength(v)
+    setPanelOpen(false)
+    restart(level, v)
+  }
+  // 넘기기: 남은 자음을 치우고 바로 축하 화면
+  function skip() {
+    setPanelOpen(false)
+    setFlying({})
+    setDrag(null)
+    setGame((g) => ({ ...g, tiles: [] }))
   }
 
   const finished = tiles.length === 0
@@ -389,7 +446,13 @@ function Game({ startLevel, colorMode, onHome }) {
       </header>
       <section className="basket-area">
         {slots.map((slot, i) => (
-          <Basket key={slot.key} slot={slot} color={colorOf(slot.letter)} basketRef={basketRefs[i]} />
+          <Basket
+            key={slot.key}
+            slot={slot}
+            color={colorOf(slot.letter)}
+            basketRef={basketRefs[i]}
+            size={BASKET_SIZE}
+          />
         ))}
       </section>
       <section className={'floor' + (showGlow ? ' dim-others' : '')} ref={floorRef}>
@@ -438,6 +501,21 @@ function Game({ startLevel, colorMode, onHome }) {
           />
         )}
       </section>
+
+      {/* 교사 설정: 톱니바퀴 2초 꾹 누르기 */}
+      <TeacherPanel
+        open={panelOpen}
+        onOpen={() => setPanelOpen(true)}
+        onClose={() => setPanelOpen(false)}
+        level={level}
+        colorMode={colorMode}
+        length={length}
+        finished={finished}
+        onLevel={pickLevel}
+        onColor={onColor}
+        onLength={pickLength}
+        onSkip={skip}
+      />
 
       {/* 끝났을 때: 축하 화면 */}
       {finished && (
