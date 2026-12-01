@@ -10,12 +10,18 @@ export default function TeacherPanel({
   onLevel, onColor, onLength, onSkip,
 }) {
   const [holding, setHolding] = useState(false)
+  const [tip, setTip] = useState(false) // 짧게 눌렀을 때 "꾹 눌러요" 안내
   const timer = useRef(null)
+  const tipTimer = useRef(null)
+  const opened = useRef(false)
 
   function startHold(e) {
     e.preventDefault()
     setHolding(true)
+    setTip(false)
+    opened.current = false
     timer.current = setTimeout(() => {
+      opened.current = true
       setHolding(false)
       onOpen()
     }, HOLD_MS)
@@ -24,13 +30,23 @@ export default function TeacherPanel({
     clearTimeout(timer.current)
     setHolding(false)
   }
+  // 손을 뗐는데 아직 안 열렸으면: 꾹 눌러야 한다고 잠깐 알려 줌
+  function release() {
+    const wasHolding = holding
+    stopHold()
+    if (wasHolding && !opened.current) {
+      setTip(true)
+      clearTimeout(tipTimer.current)
+      tipTimer.current = setTimeout(() => setTip(false), 2500)
+    }
+  }
 
   return (
     <>
       <button
         className={'gear-button' + (holding ? ' holding' : '')}
         onPointerDown={startHold}
-        onPointerUp={stopHold}
+        onPointerUp={release}
         onPointerLeave={stopHold}
         onPointerCancel={stopHold}
         onContextMenu={(e) => e.preventDefault()}
@@ -42,6 +58,7 @@ export default function TeacherPanel({
         </svg>
         <span className="gear-ring" />
       </button>
+      {tip && <div className="gear-tip">2초 동안 꾹 눌러 주세요</div>}
 
       {open && (
         <div className="panel-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
