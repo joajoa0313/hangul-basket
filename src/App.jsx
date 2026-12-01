@@ -3,6 +3,7 @@
 // 6단계: 누르기 말고 끌어서 바구니에 놓기도 됨
 // 7단계: 위쪽 큰 지시문 + 음성 + 다시 듣기 버튼, 담을 때 자음 이름 읽기
 // 8단계: 바구니가 차면 꽉 찬 바구니와 별, 다 끝나면 축하 화면(토끼, 색종이, 다시 하기 / 다음 단계)
+// 9단계: 시작 화면에서 단계(1~4)와 색 모드를 고르고 시작, 게임 중 '처음으로' 버튼
 // 색 모드: 같게(모양으로만 구별) / 다르게(자음마다 다른 색)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LEVELS, COLORS } from './levels.js'
@@ -10,6 +11,7 @@ import { makeTiles } from './scatter.js'
 import { isCovered, isClear } from './cover.js'
 import { playDing, playCheer } from './sound.js'
 import Hand from './Hand.jsx'
+import Start from './Start.jsx'
 import { speak, instruction, NAMES } from './speech.js'
 
 const IMG = import.meta.env.BASE_URL + 'images/' // 선생님이 만든 그림이 있는 곳
@@ -109,11 +111,49 @@ function useSize(ref) {
   return size
 }
 
+// 선생님이 고른 것을 이 브라우저에만 기억 (학생 정보는 저장하지 않음)
+function loadSetting(key, fallback) {
+  try {
+    const v = localStorage.getItem('hangul-basket-' + key)
+    return v === null ? fallback : JSON.parse(v)
+  } catch {
+    return fallback
+  }
+}
+function saveSetting(key, value) {
+  try {
+    localStorage.setItem('hangul-basket-' + key, JSON.stringify(value))
+  } catch {
+    // 저장할 수 없는 환경이면 넘어감
+  }
+}
+
+// 맨 바깥: 시작 화면 <-> 게임 화면
 export default function App() {
-  const [level, setLevel] = useState(1)
-  const [game, setGame] = useState(() => newGame(1))
+  const [screen, setScreen] = useState('start')
+  const [level, setLevel] = useState(() => loadSetting('level', 1))
+  const [colorMode, setColorMode] = useState(() => loadSetting('color', false))
+
+  function start(lv) {
+    setLevel(lv)
+    saveSetting('level', lv)
+    setScreen('game')
+  }
+  function changeColor(v) {
+    setColorMode(v)
+    saveSetting('color', v)
+  }
+
+  if (screen === 'start') {
+    return <Start level={level} colorMode={colorMode} onColor={changeColor} onStart={start} />
+  }
+  return <Game startLevel={level} colorMode={colorMode} onHome={() => setScreen('start')} />
+}
+
+function Game({ startLevel, colorMode, onHome }) {
+  const [level, setLevel] = useState(startLevel)
+  const [game, setGame] = useState(() => newGame(startLevel))
   const [flying, setFlying] = useState({}) // 날아가는 중인 조각: id -> { 목표 위치, 바구니 번호 }
-  const [colorMode, setColorMode] = useState(false)
   const [wrong, setWrong] = useState(0) // 연속으로 틀린 횟수
   const [shakeId, setShakeId] = useState(null) // 흔들리는 조각
   const [idle, setIdle] = useState(false) // 5초 동안 가만히 있었는지
@@ -332,8 +372,8 @@ export default function App() {
 
   return (
     <div className="game">
-      <button className="color-toggle" onClick={() => setColorMode(!colorMode)}>
-        {colorMode ? '색 다르게' : '색 같게'}
+      <button className="home-button" onClick={onHome} aria-label="처음으로" title="처음으로">
+        <img src={IMG + 'icon-home.png'} alt="" draggable="false" />
       </button>
       <header className="guide">
         <div className="guide-text">{finished ? '' : guide.text}</div>
@@ -430,6 +470,10 @@ export default function App() {
                 <span>다음 단계</span>
               </button>
             )}
+            <button className="finish-button" onClick={onHome}>
+              <img src={IMG + 'icon-home.png'} alt="" draggable="false" />
+              <span>처음으로</span>
+            </button>
           </div>
         </div>
       )}
