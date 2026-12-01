@@ -6,6 +6,7 @@ export default function TeacherPanel({
   open, onOpen, onClose, level, colorMode, length, finished,
   onLevel, onColor, onLength, onSkip, musicOn, onMusic,
   showLevel = true, // 홈 화면에서는 단계 버튼이 이미 있어서 뺌
+  onSheets, // 홈 화면에서만: 활동지 화면 열기
 }) {
   return (
     <>
@@ -87,6 +88,12 @@ export default function TeacherPanel({
             )}
 
             {showLevel && <p className="panel-note">길이나 단계를 바꾸면 새 판으로 다시 시작해요.</p>}
+
+            {onSheets && (
+              <button className="panel-skip" onClick={onSheets}>
+                활동지 출력하기
+              </button>
+            )}
 
             {onSkip && !finished && (
               <button className="panel-skip" onClick={onSkip}>

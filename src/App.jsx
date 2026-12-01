@@ -14,6 +14,7 @@ import { playDing, playCheer } from './sound.js'
 import Hand from './Hand.jsx'
 import Start from './Start.jsx'
 import TeacherPanel from './TeacherPanel.jsx'
+import Sheets from './Sheets.jsx'
 import { startMusic, stopMusic } from './music.js'
 import { speak, instruction, NAMES } from './speech.js'
 
@@ -193,8 +194,12 @@ export default function App() {
         musicOn={musicOn}
         onMusic={changeMusic}
         onStart={start}
+        onSheets={() => setScreen('sheets')}
       />
     )
+  }
+  if (screen === 'sheets') {
+    return <Sheets startLevel={level} onBack={() => setScreen('start')} />
   }
   return (
     <Game

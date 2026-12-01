@@ -5,7 +5,7 @@ import TeacherPanel from './TeacherPanel.jsx'
 
 const IMG = import.meta.env.BASE_URL + 'images/'
 
-export default function Start({ level, colorMode, length, musicOn, onColor, onLength, onMusic, onStart }) {
+export default function Start({ level, colorMode, length, musicOn, onColor, onLength, onMusic, onStart, onSheets }) {
   const [panelOpen, setPanelOpen] = useState(false) // 교사 설정 창
   return (
     <div className="start">
@@ -46,6 +46,7 @@ export default function Start({ level, colorMode, length, musicOn, onColor, onLe
         onLength={onLength}
         onMusic={onMusic}
         showLevel={false}
+        onSheets={onSheets}
       />
     </div>
   )
