@@ -628,7 +628,8 @@ html, body, #root {
   background: #fdf6ea;
 }
 .sh-basket { display: flex; flex-direction: column; align-items: center; }
-.sh-basket img { width: 46mm; }
+.sh-basket-img { position: relative; width: 46mm; aspect-ratio: 6 / 5; }
+.sh-basket-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .sh-basket-letter { font-size: 48pt; font-weight: 800; line-height: 1; margin-bottom: -2mm; }
 
 /* 오려 붙이기 */

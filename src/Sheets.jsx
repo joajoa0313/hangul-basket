@@ -69,7 +69,11 @@ function Basket({ letter }) {
   return (
     <div className="sh-basket">
       <div className="sh-basket-letter">{letter}</div>
-      <img src={IMG + 'basket-front.png'} alt="" />
+      {/* 게임처럼 바구니 뒷부분과 앞부분을 겹쳐서 온전한 바구니로 */}
+      <div className="sh-basket-img">
+        <img src={IMG + 'basket-back.png'} alt="" />
+        <img src={IMG + 'basket-front.png'} alt="" />
+      </div>
     </div>
   )
 }
