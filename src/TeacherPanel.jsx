@@ -8,6 +8,7 @@ const HOLD_MS = 1000 // 꾹 누르는 시간
 export default function TeacherPanel({
   open, onOpen, onClose, level, colorMode, length, finished,
   onLevel, onColor, onLength, onSkip, musicOn, onMusic,
+  showLevel = true, // 홈 화면에서는 단계 버튼이 이미 있어서 뺌
 }) {
   const [holding, setHolding] = useState(false)
   const [tip, setTip] = useState(false) // 짧게 눌렀을 때 "꾹 눌러요" 안내
@@ -108,6 +109,7 @@ export default function TeacherPanel({
               </div>
             </div>
 
+            {showLevel && (
             <div className="panel-row">
               <div className="panel-label">단계</div>
               <div className="panel-choices">
@@ -123,10 +125,11 @@ export default function TeacherPanel({
                 ))}
               </div>
             </div>
+            )}
 
-            <p className="panel-note">길이나 단계를 바꾸면 새 판으로 다시 시작해요.</p>
+            {showLevel && <p className="panel-note">길이나 단계를 바꾸면 새 판으로 다시 시작해요.</p>}
 
-            {!finished && (
+            {onSkip && !finished && (
               <button className="panel-skip" onClick={onSkip}>
                 넘기기 (바로 축하 화면으로)
               </button>

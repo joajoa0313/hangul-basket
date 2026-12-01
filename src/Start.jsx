@@ -1,9 +1,12 @@
-// 9단계: 시작 화면 - 단계(1~4)와 색 모드를 고르고 시작
-import { LEVELS, COLORS, LENGTHS, LENGTH_KEYS } from './levels.js'
+// 9단계: 시작 화면 - 단계(1~4)를 누르면 시작. 길이·색·음악은 오른쪽 위 톱니바퀴(교사 설정)에서
+import { useState } from 'react'
+import { LEVELS, COLORS } from './levels.js'
+import TeacherPanel from './TeacherPanel.jsx'
 
 const IMG = import.meta.env.BASE_URL + 'images/'
 
-export default function Start({ level, colorMode, length, onColor, onLength, onStart }) {
+export default function Start({ level, colorMode, length, musicOn, onColor, onLength, onMusic, onStart }) {
+  const [panelOpen, setPanelOpen] = useState(false) // 교사 설정 창
   return (
     <div className="start">
       <h1 className="start-title">자음 바구니</h1>
@@ -30,31 +33,20 @@ export default function Start({ level, colorMode, length, onColor, onLength, onS
         ))}
       </div>
 
-      {/* 색 모드 고르기 */}
-      <div className="color-row">
-        <button className={'color-choice' + (!colorMode ? ' on' : '')} onClick={() => onColor(false)}>
-          <img src={IMG + 'icon-color-same.png'} alt="" draggable="false" />
-          <span>색 같게</span>
-        </button>
-        <button className={'color-choice' + (colorMode ? ' on' : '')} onClick={() => onColor(true)}>
-          <img src={IMG + 'icon-color-diff.png'} alt="" draggable="false" />
-          <span>색 다르게</span>
-        </button>
-      </div>
-
-      {/* 한 판 길이 고르기 */}
-      <div className="length-row">
-        {LENGTH_KEYS.map((k) => (
-          <button
-            key={k}
-            className={'length-choice' + (k === length ? ' on' : '')}
-            onClick={() => onLength(k)}
-          >
-            {LENGTHS[k].label}
-            <small>{LENGTHS[k].count * 5}개</small>
-          </button>
-        ))}
-      </div>
+      {/* 교사 설정: 톱니바퀴 1초 꾹 누르기 (길이, 색, 음악) */}
+      <TeacherPanel
+        open={panelOpen}
+        onOpen={() => setPanelOpen(true)}
+        onClose={() => setPanelOpen(false)}
+        level={level}
+        colorMode={colorMode}
+        length={length}
+        musicOn={musicOn}
+        onColor={onColor}
+        onLength={onLength}
+        onMusic={onMusic}
+        showLevel={false}
+      />
     </div>
   )
 }

@@ -158,8 +158,8 @@ export default function App() {
   function changeMusic(v) {
     setMusicOn(v)
     saveSetting('music', v)
-    if (v) startMusic()
-    else stopMusic()
+    if (!v) stopMusic()
+    else if (screen === 'game') startMusic() // 홈 화면에서는 기억만 하고, 단계를 누를 때 시작
   }
   function changeColor(v) {
     setColorMode(v)
@@ -182,6 +182,8 @@ export default function App() {
         length={length}
         onColor={changeColor}
         onLength={changeLength}
+        musicOn={musicOn}
+        onMusic={changeMusic}
         onStart={start}
       />
     )
